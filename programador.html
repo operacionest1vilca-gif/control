@@ -52,7 +52,7 @@
   .ghost { background:none; border:0; color:var(--brand); font:inherit; padding:8px 0; }
 
   .pw { position:relative; } .pw input { padding-right:68px; } .pw .eye { position:absolute; right:4px; top:50%; transform:translateY(-50%); min-width:56px; height:44px; border:0; background:none; color:var(--brand); font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
-  .dispf { padding:7px 0; border-top:1px solid var(--line); font-size:13px; line-height:1.35; } .dispf.lib { border-left:3px solid #1e9e5a; padding-left:8px; } .dispf.por { border-left:3px solid #d98a00; padding-left:8px; } .dispf.no { border-left:3px solid #8a94a6; padding-left:8px; }
+  .dispf { padding:5px 0; border-top:1px solid var(--line); font-size:13px; line-height:1.3; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:2px 8px; } .dispf .tlbtn, .dispf .tlsal { font:inherit; font-size:12px; padding:3px 9px; border-radius:99px; border:1px solid var(--line); background:var(--card); color:var(--ink); white-space:nowrap; } .dispf .tlp { flex-basis:100%; } .dispf.lib { border-left:3px solid #1e9e5a; padding-left:8px; } .dispf.por { border-left:3px solid #d98a00; padding-left:8px; } .dispf.no { border-left:3px solid #8a94a6; padding-left:8px; }
   .hintp { margin-top:8px; padding:9px 11px; border-radius:10px; font-size:13px; line-height:1.4; border:1px solid var(--line); border-left-width:5px; background:var(--card); } .hintp.lib { border-left-color:#1e9e5a; } .hintp.por { border-left-color:#d98a00; } .hintp.no { border-left-color:#8a94a6; } .hintp .warn { display:block; margin-top:5px; font-weight:700; color:var(--crit); }
   .dispb { display:flex; gap:8px; margin-top:10px; } .dispb button { flex:1; font:inherit; font-size:14px; font-weight:700; padding:11px 8px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--ink); } .dispb #btnWa { background:#1e9e5a; border-color:#1e9e5a; color:#fff; }
 .tlbtn{border:1px solid #b6c2d4;background:#fff;color:#0b3d91;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;margin-top:6px}
@@ -350,27 +350,22 @@ const hmD = iso => {
 };
 function haceD(iso) { if (!iso) return ''; const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return (m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60 ? (m % 60) + ' min' : '')).trim(); }
 function lineaLibre(u) {
-  const base = u.planta || 'Huachipa';
-  const d = u.donde ? 'descargó en ' + u.donde + (u.libre_desde ? ' (' + hmD(u.libre_desde) + ', hace ' + haceD(u.libre_desde) + ')' : '') : 'sin viaje reciente, en ' + base;
-  let pl = '';
-  if (u.eta_planta) pl = new Date(u.eta_planta) <= new Date() ? ' · ya debería estar en ' + base : ' · ETA a ' + base + ' ~' + hmD(u.eta_planta) + (u.aprox ? ' (aprox.)' : '');
-  else if (u.sin_ruta) pl = ' · ETA a ' + base + ' sin dato (falta la ruta)';
-  const px = u.proximo ? ' · próximo viaje ' + u.proximo.hora + ' a ' + u.proximo.destino : '';
-  return u.placa + (u.chofer ? ' · ' + u.chofer : '') + ' — ' + d + pl + px;
+  const base = u.planta || 'Huachipa', pl = u.placa.split('/')[0];
+  const ya = !u.eta_planta || new Date(u.eta_planta) <= new Date();
+  const d = ya ? 'en ' + base : (u.donde ? 'de ' + u.donde + ' · ' : '') + base + ' ' + hmD(u.eta_planta) + (u.aprox ? '*' : '');
+  const px = u.proximo ? ' · prox ' + u.proximo.hora + (u.proximo.destino ? ' ' + u.proximo.destino : '') : '';
+  return pl + ' · ' + (u.sin_ruta && !u.eta_planta ? 'Huachipa ?' : d) + px;
 }
 function lineaPorLiberar(u) {
-  const base = u.planta || 'Huachipa';
-  const a = u.estado === 'En tránsito cargado' ? 'llega a ' + u.destino + (u.llega_destino ? ' ~' + hmD(u.llega_destino) : '') : 'descargando en ' + u.destino;
-  const pl = u.eta_planta ? ' · ETA a ' + base + ' ~' + hmD(u.eta_planta) + (u.aprox ? ' (aprox.)' : '') : (u.sin_ruta ? ' · ETA a ' + base + ' sin dato (falta la ruta)' : '');
-  const px = u.proximo ? ' · próximo viaje ' + u.proximo.hora : '';
-  return u.placa + (u.chofer ? ' · ' + u.chofer : '') + ' — ' + a + (u.libre_en_destino ? ' · libre ~' + hmD(u.libre_en_destino) : '') + pl + px + (u.taller_luego ? ' · 🛠 irá a taller al terminar' + (u.taller_luego.motivo ? ' (' + u.taller_luego.motivo + ')' : '') : '');
+  const base = u.planta || 'Huachipa', pl = u.placa.split('/')[0];
+  const lib = u.libre_en_destino ? ' · libre ' + hmD(u.libre_en_destino) : '';
+  const hp = u.eta_planta ? ' · ' + base + ' ' + hmD(u.eta_planta) + (u.aprox ? '*' : '') : ' · ' + base + ' ?';
+  return pl + ' → ' + u.destino + lib + hp + (u.taller_luego ? ' · 🛠 luego' : '');
 }
 function lineaNoDisp(u) {
-  const base = u.planta || 'Huachipa';
-  const ruta = u.destino ? ' a ' + u.destino : '';
-  const cita = u.cita ? ' (cita ' + u.cita + ')' : '';
-  const pl = u.eta_planta ? ' · disponible en ' + base + ' ~' + hmD(u.eta_planta) + (u.aprox ? ' (aprox.)' : '') : ' · disponibilidad sin dato (falta la ruta)';
-  return u.placa + (u.chofer ? ' · ' + u.chofer : '') + ' — NO DISPONIBLE: ' + u.motivo.toLowerCase() + ruta + cita + (u.sale ? ' · sale ' + hmD(u.sale) : '') + pl + (u.taller_luego ? ' · 🛠 irá a taller al terminar' + (u.taller_luego.motivo ? ' (' + u.taller_luego.motivo + ')' : '') : '');
+  const base = u.planta || 'Huachipa', pl = u.placa.split('/')[0];
+  const hp = u.eta_planta ? base + ' ' + hmD(u.eta_planta) + (u.aprox ? '*' : '') : base + ' ?';
+  return pl + (u.destino ? ' → ' + u.destino : '') + ' · ' + hp + (u.sale ? ' · sale ' + hmD(u.sale) : '') + (u.taller_luego ? ' · 🛠 luego' : '');
 }
 function textoDisp(X) {
   const dia = new Date(X.generado).toLocaleDateString('es-PE', { weekday:'short', day:'2-digit', month:'2-digit', timeZone:'America/Lima' });
@@ -387,20 +382,20 @@ function textoDisp(X) {
   return t + '\n\nHoras estimadas por ruta, sin GPS.';
 }
 function lineaTaller(u) {
-  return u.placa + (u.chofer ? ' · ' + u.chofer : '') + ' — EN TALLER' + (u.desde ? ' desde ' + hmD(u.desde) : '') + (u.motivo ? ' · ' + u.motivo : '') + ' · no disponible';
+  return u.placa.split('/')[0] + ' · taller' + (u.desde ? ' desde ' + hmD(u.desde) : '') + (u.motivo ? ' · ' + u.motivo : '');
 }
 function pintarDisp() {
   const X = (typeof D !== 'undefined' && D && D.disponibilidad) || (typeof datos !== 'undefined' && datos && datos.disponibilidad);
   const card = $('dispCard'); if (!card) return;
   if (!X || X.error) { $('dispLibres').innerHTML = '<div class="small">No se pudo calcular la disponibilidad' + (X && X.error ? ' (' + esc(X.error) + ')' : '') + '.</div>'; $('dispPorLib').innerHTML = ''; return; }
-  const fila = (txt, cls, placa, btn) => '<div class="dispf ' + cls + '" data-placa="' + esc(placa || '') + '">' + esc(txt) + (btn ? '<div><button class="' + btn[0] + '" type="button">' + btn[1] + '</button></div>' : '') + '</div>';
-  const BT = ['tlbtn', '🛠 Ingresa a taller'], QT = ['tlsal', '↩ Quitar de taller'];
+  const fila = (txt, cls, placa, btn) => '<div class="dispf ' + cls + '" data-placa="' + esc(placa || '') + '"><span style="flex:1;min-width:0">' + esc(txt) + '</span>' + (btn ? '<button class="' + btn[0] + '" type="button">' + btn[1] + '</button>' : '') + '</div>';
+  const BT = ['tlbtn', '🛠 Taller'], QT = ['tlsal', '↩ Quitar'];
   const TA = X.taller || [];
   $('dispLibres').innerHTML = '<div class="small" style="font-weight:700;margin:6px 0 2px">Libres (' + X.libres.length + ')</div>' + (X.libres.length ? X.libres.map(u => fila(lineaLibre(u), 'lib', u.placa, BT)).join('') : '<div class="small">Ninguna por ahora.</div>');
   $('dispPorLib').innerHTML = '<div class="small" style="font-weight:700;margin:10px 0 2px">Por liberarse (' + X.por_liberar.length + ')</div>' + (X.por_liberar.length ? X.por_liberar.map(u => fila(lineaPorLiberar(u), 'por', u.placa, u.taller_luego ? QT : BT)).join('') : '<div class="small">Ninguna por ahora.</div>');
   $('dispNoDisp').innerHTML = '<div class="small" style="font-weight:700;margin:10px 0 2px">No disponibles (' + (X.no_disponibles || []).length + ')</div>' + ((X.no_disponibles || []).length ? X.no_disponibles.map(u => fila(lineaNoDisp(u), 'no', u.placa, u.taller_luego ? QT : BT)).join('') : '<div class="small">Ninguna.</div>');
-  $('dispTaller').innerHTML = '<div class="small" style="font-weight:700;margin:10px 0 2px">En taller (' + TA.length + ')</div>' + (TA.length ? TA.map(u => fila(lineaTaller(u), 'tll', u.placa, ['tlsal', '✅ Sale de taller'])).join('') : '<div class="small">Ninguna.</div>');
-  $('dispNota').textContent = 'Libre = descarga finalizada y sin viaje pendiente hoy. No disponible = en planta cargando o con viaje de hoy por empezar: la hora es salida + ida + descarga + regreso a ' + (X.base || 'Huachipa') + ' (hoja Rutas). El chofer solo maneja de 05:00 a 22:00 (cargado o vacío): si la hora cae fuera, sigue a las 05:00. En taller = fuera de la disponibilidad hasta que marques "Sale de taller". Si la unidad aún tiene un viaje en curso, queda marcada y pasa a taller al terminar. Descarga estándar ' + X.descarga_h + ' h. Estimado, sin GPS. Actualizado ' + hmD(X.generado) + ' · se refresca solo cada ' + REFRESCO_MIN + ' min.';
+  $('dispTaller').innerHTML = '<div class="small" style="font-weight:700;margin:10px 0 2px">En taller (' + TA.length + ')</div>' + (TA.length ? TA.map(u => fila(lineaTaller(u), 'tll', u.placa, ['tlsal', '✅ Sale'])).join('') : '<div class="small">Ninguna.</div>');
+  $('dispNota').textContent = 'Libre = descarga finalizada y sin viaje pendiente hoy. Horas de Huachipa = salida + ida + descarga + regreso (hoja Rutas), con paradas del chofer y manejo solo de 05:00 a 22:00. * = ruta aproximada. 🛠 luego = pasará a taller al terminar. Estimado, sin GPS. Actualizado ' + hmD(X.generado) + '.';
   $('btnWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(textoDisp(X)), '_blank');
   $('btnCopiar').onclick = async () => { try { await navigator.clipboard.writeText(textoDisp(X)); $('btnCopiar').textContent = '¡Copiado!'; } catch (e) { $('btnCopiar').textContent = 'No se pudo copiar'; } setTimeout(() => $('btnCopiar').textContent = 'Copiar texto', 2000); };
   const msgD = (cls, t) => { $('dispMsg').innerHTML = '<div class="msg ' + cls + '">' + t + '</div>'; };
