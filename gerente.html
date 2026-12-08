@@ -442,16 +442,18 @@ function lineaNoDisp(u) {
   return u.placa + (u.chofer ? ' · ' + u.chofer : '') + ' — NO DISPONIBLE: ' + u.motivo.toLowerCase() + ruta + cita + (u.sale ? ' · sale ' + hmD(u.sale) : '') + pl + (u.taller_luego ? ' · 🛠 irá a taller al terminar' + (u.taller_luego.motivo ? ' (' + u.taller_luego.motivo + ')' : '') : '');
 }
 function textoDisp(X) {
-  const f = new Date(X.generado);
-  const dia = f.toLocaleDateString('es-PE', { weekday:'short', day:'2-digit', month:'2-digit', timeZone:'America/Lima' });
-  let t = '🚛 DISPONIBILIDAD ' + hmD(X.generado) + ' · ' + dia + '\n\nLIBRES (' + X.libres.length + ')\n';
-  t += X.libres.length ? X.libres.map(u => '• ' + lineaLibre(u)).join('\n') : '• Ninguna por ahora';
-  t += '\n\nPOR LIBERARSE (' + X.por_liberar.length + ')\n';
-  t += X.por_liberar.length ? X.por_liberar.map(u => '• ' + lineaPorLiberar(u)).join('\n') : '• Ninguna por ahora';
-  t += '\n\nNO DISPONIBLES (' + (X.no_disponibles || []).length + ')\n';
-  t += (X.no_disponibles || []).length ? X.no_disponibles.map(u => '• ' + lineaNoDisp(u)).join('\n') : '• Ninguna';
-  if ((X.taller || []).length) t += '\n\nEN TALLER (' + X.taller.length + ')\n' + X.taller.map(u => '• ' + lineaTaller(u)).join('\n');
-  return t + '\n\nLibre = descarga finalizada. ETA a ' + (X.base || 'Huachipa') + ' estimada por ruta (sin GPS).';
+  const dia = new Date(X.generado).toLocaleDateString('es-PE', { weekday:'short', day:'2-digit', month:'2-digit', timeZone:'America/Lima' });
+  const pl = u => u.placa.split('/')[0];
+  const eta = u => u.eta_planta ? hmD(u.eta_planta) : '?';
+  const ND = X.no_disponibles || [], TA = X.taller || [];
+  const bloque = (tit, arr, f) => arr.length ? '\n\n' + tit + ' (' + arr.length + ')\n' + arr.map(u => '• ' + f(u)).join('\n') : '';
+  let t = '🚛 DISPONIBILIDAD ' + hmD(X.generado) + ' · ' + dia;
+  t += bloque('✅ LIBRES', X.libres, u => pl(u) + ' · ' + (u.donde || u.planta || 'Huachipa') + (u.eta_planta && new Date(u.eta_planta) > new Date() ? ' · Huachipa ' + eta(u) : ''));
+  t += bloque('⏳ POR LIBERARSE', X.por_liberar, u => pl(u) + ' → ' + u.destino + ' · libre ' + (u.libre_en_destino ? hmD(u.libre_en_destino) : '?') + ' · Huachipa ' + eta(u));
+  t += bloque('⛔ NO DISPONIBLES', ND, u => pl(u) + (u.destino ? ' → ' + u.destino : '') + ' · Huachipa ' + eta(u));
+  t += bloque('🛠 TALLER', TA, u => pl(u) + (u.motivo ? ' · ' + u.motivo : ''));
+  if (!X.libres.length && !X.por_liberar.length && !ND.length && !TA.length) t += '\n\nSin unidades.';
+  return t + '\n\nHoras estimadas por ruta, sin GPS.';
 }
 function lineaTaller(u) {
   return u.placa + (u.chofer ? ' · ' + u.chofer : '') + ' — EN TALLER' + (u.desde ? ' desde ' + hmD(u.desde) : '') + (u.motivo ? ' · ' + u.motivo : '') + ' · no disponible';
