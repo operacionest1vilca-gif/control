@@ -468,7 +468,7 @@ function pintarDisp() {
   $('dispNoDisp').innerHTML = '<div class="small" style="font-weight:700;margin:10px 0 2px">No disponibles (' + (X.no_disponibles || []).length + ')</div>' + ((X.no_disponibles || []).length ? X.no_disponibles.map(u => fila(lineaNoDisp(u), 'no')).join('') : '<div class="small">Ninguna.</div>');
   const TA = X.taller || [];
   $('dispTaller').innerHTML = '<div class="small" style="font-weight:700;margin:10px 0 2px">En taller (' + TA.length + ')</div>' + (TA.length ? TA.map(u => fila(lineaTaller(u), 'tll')).join('') : '<div class="small">Ninguna.</div>');
-  $('dispNota').textContent = 'Libre = descarga finalizada y sin viaje pendiente hoy. No disponible = en planta cargando o con viaje de hoy por empezar: la hora es salida + ida + descarga + regreso a ' + (X.base || 'Huachipa') + ' (hoja Rutas). Tránsito cargado solo de 05:00 a 22:00; el regreso vacío es libre. Descarga estándar ' + X.descarga_h + ' h. Estimado, sin GPS.';
+  $('dispNota').textContent = 'Libre = descarga finalizada y sin viaje pendiente hoy. No disponible = en planta cargando o con viaje de hoy por empezar: la hora es salida + ida + descarga + regreso a ' + (X.base || 'Huachipa') + ' (hoja Rutas). El chofer solo maneja de 05:00 a 22:00 (cargado o vacío): si la hora cae fuera, sigue a las 05:00. Descarga estándar ' + X.descarga_h + ' h. Estimado, sin GPS.';
   $('btnWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(textoDisp(X)), '_blank');
   $('btnCopiar').onclick = async () => { try { await navigator.clipboard.writeText(textoDisp(X)); $('btnCopiar').textContent = '¡Copiado!'; } catch (e) { $('btnCopiar').textContent = 'No se pudo copiar'; } setTimeout(() => $('btnCopiar').textContent = 'Copiar texto', 2000); };
 }
