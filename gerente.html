@@ -60,13 +60,17 @@
   .limlbl { font-size:12px; color:var(--mut); margin-top:6px; }
 
   /* lista de viajes */
-  .v { border:1px solid var(--line); border-left:6px solid var(--neutral); border-radius:12px; padding:10px 12px; margin-bottom:10px; background:var(--card); }
+  .v { border:1px solid var(--line); border-left:6px solid var(--neutral); border-radius:12px; padding:8px 10px; margin-bottom:8px; background:var(--card); }
   .v.s-alerta { border-left-color:var(--crit); } .v.s-supero { border-left-color:var(--serious); }
   .v.s-ok { border-left-color:var(--good); } .v.s-retraso { border-left-color:var(--warn); }
   .v .top { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
   .v .pl { font-weight:800; font-size:16px; }
   .v .ruta { margin:2px 0; font-weight:600; }
   .v .det { font-size:13px; color:var(--mut); }
+  .v .tags { display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end; }
+  .v .chips { margin-top:4px; display:flex; gap:5px; flex-wrap:wrap; }
+  .v .chips .tag { font-size:11px; padding:1px 8px; }
+  .v .det { line-height:1.3; }
   .tag { display:inline-block; font-size:12px; font-weight:700; padding:2px 9px; border-radius:99px; background:var(--track); color:var(--ink); }
   .tag.crit { background:#fdeeed; color:var(--crit-t); } .tag.warn { background:#fff4e0; color:var(--warn-t); } .tag.good { background:#e6f4ea; color:var(--good-t); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tag.crit { background:#3a1f1d; } :root:not([data-theme="light"]) .tag.warn { background:#3a2e12; } :root:not([data-theme="light"]) .tag.good { background:#17301b; } }
@@ -504,15 +508,13 @@ function pintarLista() {
     const etiqueta = v.nivel === 'alerta' ? '<span class="tag crit">⚠ ' + esc(v.alerta.replace('ALERTA: ', '')) + '</span>'
       : v.nivel === 'supero' ? '<span class="tag warn">⚠ ' + esc(v.alerta) + '</span>'
       : v.nivel === 'incidencia' ? '<span class="tag warn">⚠ Incidencia reportada</span>'
-      : v.puntualidad > 0 ? '<span class="tag warn">Llegó ' + Math.round(v.puntualidad) + ' min tarde a cargar</span>' : '';
+      : v.puntualidad > 0 ? '<span class="tag warn">Tarde ' + Math.round(v.puntualidad) + ' min</span>' : '';
     const eta = v.eta && v.estado === 'En tránsito cargado' ? ' · ETA <b>' + hhmm(v.eta) + '</b>' : '';
     const cierre = estaTerm(v) && v.cierre ? ' · terminó ' + hhmm(v.cierre) + ' ✓' : '';
-    return '<div class="v ' + nivelClase(v) + '"><div class="top"><span class="pl">' + (v.cita ? esc(v.cita) + ' · ' : '') + esc(v.placa) + '</span><span class="tag">' + esc(v.estado) + '</span></div>' +
+    return '<div class="v ' + nivelClase(v) + '"><div class="top"><span class="pl">' + (v.cita ? esc(v.cita) + ' · ' : '') + esc(v.placa) + '</span><span class="tags"><span class="tag">' + esc(v.estado) + '</span>' + etiqueta + '</span></div>' +
       '<div class="ruta">' + esc(v.origen) + ' → ' + esc(v.destino || '—') + '</div>' +
-      '<div class="det">' + esc(v.empresa) + (v.chofer_vis ? ' · ' + esc(v.chofer_vis) : '') + (v.carga ? ' · ' + esc(v.carga) : '') + '</div>' +
-      '<div class="det">' + 'Cita de carga ' + esc(v.cita || '—') + ' h' + eta + cierre + '</div>' +
-      ((v.espera_carga != null || v.espera_desc != null) ? '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' + chipEspera('Espera carga', v.espera_carga, 'carga') + chipEspera('Espera descarga', v.espera_desc, 'desc') + '</div>' : '') +
-      (etiqueta ? '<div style="margin-top:6px">' + etiqueta + '</div>' : '') + '</div>';
+      '<div class="det">' + esc(v.empresa) + (v.chofer_vis ? ' · ' + esc(v.chofer_vis) : '') + (v.carga ? ' · ' + esc(v.carga) : '') + ' · cita ' + esc(v.cita || '—') + eta + cierre + '</div>' +
+      ((v.espera_carga != null || v.espera_desc != null) ? '<div class="chips">' + chipEspera('Esp. carga', v.espera_carga, 'carga') + chipEspera('Esp. desc.', v.espera_desc, 'desc') + '</div>' : '') + '</div>';
   }).join('') : '<div class="card small">No hay viajes en esta vista.</div>';
 }
 
