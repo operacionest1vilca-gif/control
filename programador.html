@@ -59,6 +59,9 @@
 .tlp{margin-top:8px;padding:10px;background:#fff;border:1px solid #cdd6e3;border-radius:10px}.tlp input{margin:6px 0}.tlp .row2b{display:flex;gap:8px}.tlp .row2b button{flex:1}
 .dispf.tll{background:#f1f3f6;border-left:3px solid #6b7686;padding-left:8px}
 .tag.atr{background:#fff1d6;color:#8a5a00;border:1px solid #f0c776}
+.fl{display:flex;gap:6px;margin:0 0 10px}.fl button{flex:1;font:inherit;font-size:13px;font-weight:700;padding:8px 6px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink)}.fl button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.v{padding:8px 10px;margin-bottom:8px}.v .tags{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.v .top{align-items:flex-start}.v .ruta{font-size:14px}.v .mini{font-size:12px;color:var(--mut);margin-top:1px}
+.acts{margin-top:6px;gap:6px}.acts button{padding:6px 4px;font-size:13px}.acts button.est{flex:1.5;flex-basis:auto}.acts2 button{padding:6px;font-size:13px}
 details.plg{margin-top:18px}details.plg summary{cursor:pointer;font-weight:700;padding:8px 2px}
 </style>
 </head>
@@ -158,6 +161,7 @@ details.plg{margin-top:18px}details.plg summary{cursor:pointer;font-weight:700;p
     <div id="vistaLista" class="hidden">
       <button id="btnActualizar" class="sec" type="button" style="margin:0 0 12px">Actualizar</button>
       <div id="msgLista"></div>
+      <div class="fl" id="filtroLista"><button type="button" data-f="todos" class="on">Todos</button><button type="button" data-f="atr">Atrasados</button><button type="button" data-f="act">Activos</button></div>
       <div id="lista"></div>
       <h3 style="margin-top:22px">Viajes cerrados (corregir un error del chofer)</h3>
       <div class="small" style="margin-bottom:8px">Últimos 3 días. Si el chofer marcó un estatus por error (por ejemplo, "Descarga finalizada" antes de tiempo), anúlalo: el viaje se reabre y el chofer o tú pueden registrar el correcto.</div>
@@ -429,12 +433,15 @@ function pintarDisp() {
 }
 
 function tarjetaViaje(v, extra) {
-  return '<div class="v" data-vid="' + esc(v.id) + '"><div class="top"><span class="pl">' + esc(v.placa) + '</span><span>' + (extra ? '<span class="tag atr">' + esc(extra) + '</span> ' : '') + '<span class="tag ' + (v.estado === 'En curso' ? 'curso' : v.estado === 'Terminado' ? 'fin' : '') + '">' + esc(v.estado) + '</span></span></div>' +
+  const t1 = extra ? '<span class="tag atr">' + esc(extra) + '</span>' : '<span class="tag">' + (v.hora ? esc(v.hora) + ' h' : 'sin hora') + '</span>';
+  const t2 = '<span class="tag ' + (v.estado === 'En curso' ? 'curso' : v.estado === 'Terminado' ? 'fin' : '') + '">' + esc(v.estado) + '</span>';
+  const sale = v.salida && new Date(v.salida) > new Date() ? ' · sale ' + esc(hmD(v.salida)) : '';
+  return '<div class="v" data-vid="' + esc(v.id) + '"><div class="top"><span class="pl">' + esc(v.placa.split('/')[0]) + ' <span class="small" style="font-weight:600">' + esc(v.id) + '</span></span><span class="tags">' + t1 + t2 + '</span></div>' +
     '<div class="ruta">' + esc(v.origen) + ' → ' + esc(v.destino) + '</div>' +
-    '<div class="small"><b>' + esc(v.id) + '</b> · ' + (v.hora ? esc(v.hora) + ' h' : 'sin hora') + ' · ' + esc(v.chofer) + (v.tipo_carga ? ' · ' + esc(v.tipo_carga) : '') + '</div>' +
-    (v.ultimo ? '<div class="small">Último estatus: <b>' + esc(v.ultimo) + '</b>' + (v.salida && new Date(v.salida) > new Date() ? ' · sale <b>' + esc(hmD(v.salida)) + '</b>' : '') + '</div>' : '') +
-    (v.estado === 'Terminado' ? '<div class="acts2" data-id="' + esc(v.id) + '"><button class="cor2" type="button">Corregir (error del chofer)</button></div>' : '<div class="acts" data-id="' + esc(v.id) + '"><button class="est" type="button">Registrar estatus</button><button class="ed" type="button">Editar</button>' + (v.reportes ? '' : '<button class="del" type="button">Cancelar viaje</button>') + '</div>') + '</div>';
+    '<div class="mini">' + esc(v.chofer) + (v.ultimo ? ' · Último: <b>' + esc(v.ultimo) + '</b>' : '') + sale + '</div>' +
+    (v.estado === 'Terminado' ? '<div class="acts2" data-id="' + esc(v.id) + '"><button class="cor2" type="button">Corregir (error del chofer)</button></div>' : '<div class="acts" data-id="' + esc(v.id) + '"><button class="est" type="button">Registrar estatus</button><button class="ed" type="button">Editar</button>' + (v.reportes ? '' : '<button class="del" type="button">Cancelar</button>') + '</div>') + '</div>';
 }
+let filtroL = 'todos';
 // Orden de la lista: 1) en curso, 2) atrasados (pendientes de días anteriores), 3) pendientes de hoy, 4) próximos días por fecha, 5) terminados (plegados).
 function pintarLista() {
   pintarDisp(); pintarCerrados();
@@ -447,14 +454,16 @@ function pintarLista() {
   const dif = d => Math.round((Date.parse(d + 'T12:00:00Z') - Date.parse(hoy + 'T12:00:00Z')) / 864e5);
   const etq = d => { const n = dif(d), sem = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][new Date(d + 'T12:00:00').getDay()]; return (n === 1 ? 'Mañana · ' : '') + sem + ' ' + ddmm(d); };
   const abierto = !!document.querySelector('#lista details.plg[open]');
+  const bt = $('filtroLista'); if (bt) { bt.children[1].textContent = 'Atrasados (' + atras.length + ')'; bt.children[2].textContent = 'Activos (' + curso.length + ')'; [...bt.children].forEach(x => x.classList.toggle('on', x.dataset.f === filtroL)); }
+  const vTodos = filtroL === 'todos';
   let h = '';
-  if (curso.length) h += '<h3>En curso (' + curso.length + ')</h3>' + curso.map(v => tarjetaViaje(v)).join('');
-  if (atras.length) h += '<h3>Atrasados (' + atras.length + ')</h3><div class="small" style="margin-bottom:6px">Pendientes de días anteriores (hasta 3 días): cancélalos o reasígnalos a otra placa con Editar.</div>' + atras.map(v => tarjetaViaje(v, 'Atrasado ' + (-dif(v.dia)) + ' d · cita ' + ddmm(v.dia))).join('');
-  if (pendHoy.length) h += '<h3>Pendientes de hoy · ' + esc(ddmm(hoy)) + ' (' + pendHoy.length + ')</h3>' + pendHoy.map(v => tarjetaViaje(v)).join('');
+  if ((vTodos || filtroL === 'act') && curso.length) h += '<h3>En curso (' + curso.length + ')</h3>' + curso.map(v => tarjetaViaje(v)).join('');
+  if ((vTodos || filtroL === 'atr') && atras.length) h += '<h3>Atrasados (' + atras.length + ')</h3><div class="small" style="margin-bottom:6px">Pendientes de días anteriores (hasta 3 días): cancélalos o reasígnalos a otra placa con Editar.</div>' + atras.map(v => tarjetaViaje(v, 'Atrasado ' + (-dif(v.dia)) + ' d · ' + ddmm(v.dia) + (v.hora ? ' ' + v.hora : ''))).join('');
+  if (vTodos && pendHoy.length) h += '<h3>Pendientes de hoy · ' + esc(ddmm(hoy)) + ' (' + pendHoy.length + ')</h3>' + pendHoy.map(v => tarjetaViaje(v)).join('');
   let ult = '';
-  fut.forEach(v => { if (v.dia !== ult) { h += '<h3>' + esc(etq(v.dia)) + '</h3>'; ult = v.dia; } h += tarjetaViaje(v); });
-  if (term.length) h += '<details class="plg"' + (abierto ? ' open' : '') + '><summary>Terminados (' + term.length + ')</summary>' + term.map(v => tarjetaViaje(v)).join('') + '</details>';
-  $('lista').innerHTML = h || '<div class="card small">No hay viajes programados de hoy en adelante.</div>';
+  if (vTodos) fut.forEach(v => { if (v.dia !== ult) { h += '<h3>' + esc(etq(v.dia)) + '</h3>'; ult = v.dia; } h += tarjetaViaje(v); });
+  if (vTodos && term.length) h += '<details class="plg"' + (abierto ? ' open' : '') + '><summary>Terminados (' + term.length + ')</summary>' + term.map(v => tarjetaViaje(v)).join('') + '</details>';
+  $('lista').innerHTML = h || '<div class="card small">' + (filtroL === 'atr' ? 'No hay viajes atrasados.' : filtroL === 'act' ? 'No hay viajes en curso.' : 'No hay viajes programados de hoy en adelante.') + '</div>';
   $('lista').querySelectorAll('.acts2').forEach(a => {
     a.querySelector('.cor2').onclick = () => {
       const v = ((D && D.cerrados) || []).find(x => x.id === a.dataset.id);
@@ -569,6 +578,7 @@ $('btnGuardar').onclick = guardar;
 $('btnCancelarEdicion').onclick = () => { salirEdicion(); $('resultado').innerHTML = ''; $('placa').value = ''; infoPlaca(); };
 $('tabNuevo').onclick = () => mostrarTab('nuevo');
 $('tabLista').onclick = () => { mostrarTab('lista'); cargar(); };
+$('filtroLista').onclick = e => { const b = e.target.closest('button'); if (!b || !D) return; filtroL = b.dataset.f; pintarLista(); };
 $('btnActualizar').onclick = cargar;
 $('tabFlota').onclick = () => { mostrarTab('flota'); cargar(); };
 $('btnActFlota').onclick = cargar;
