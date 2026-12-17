@@ -171,6 +171,12 @@
       <div id="kmTxt" class="small" style="margin-top:8px"></div>
     </section>
 
+    <section class="card prod">
+      <h2>Cumplimiento de registro</h2>
+      <div id="regCumpl"></div>
+      <div class="small" style="margin-top:8px">Viaje completo = el propio chofer registró, en orden, llegada a planta, cargado y salgo, en tránsito cargado, llegué al destino y descarga finalizada. Lo que registra el programador por él no cuenta.</div>
+    </section>
+
     </div>
 
     <div id="flota" class="hidden">
@@ -303,8 +309,18 @@ function pintar() {
   $('sub').textContent = 'Actualizado ' + hhmm(P.generado) + ' · se refresca solo';
   $('hora').textContent = K.proximos ? K.proximos + ' viaje(s) programado(s) para próximos días.' : '';
   pintarProduccion();
+  pintarRegCumpl();
   pintarVivo();
   aplicarVista();
+}
+function pintarRegCumpl() {
+  const L = (datos && datos.registro_cumpl) || [];
+  $('regCumpl').innerHTML = L.length ? L.map(c => {
+    const col = c.pct >= 90 ? css('--good') : c.pct >= 70 ? css('--warn') : css('--crit');
+    return '<div class="r"><div class="h"><b>' + esc(c.nombre) + '</b><span class="vv">' + c.completos + ' de ' + c.viajes + ' · ' + c.pct + '%' + (c.pct >= 100 ? ' ✓' : '') + '</span></div>' +
+      '<div class="tr"><div class="fl" style="width:' + c.pct + '%;background:' + col + '"></div></div>' +
+      (c.falta ? '<div class="d">Falla más: ' + esc(c.falta) + '</div>' : '') + '</div>';
+  }).join('') : '<div class="small">Todavía no hay viajes terminados.</div>';
 }
 function aplicarVista() {
   $('vivo').classList.toggle('hidden', vista !== 'prog');
